@@ -1,4 +1,8 @@
 import java.util.Scanner;
+import java.util.Random;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.PrintWriter;
 
 public class PayloadPursuit {
     //---Variables---
@@ -20,6 +24,110 @@ public class PayloadPursuit {
     //Shared Tools
     private static final Scanner input = new Scanner(System.in);
     private static final Deck deck = new Deck();
+    private static final Random random = new Random();
+
+    //Leaderboard Storage
+    private static final String saveFile = "leaderboard.txt";
+    private static String[] names = new String[maxPlayers];
+    private static int[] wins = new int[maxPlayers];
+    private static int[] draws = new int[maxPlayers];
+    private static int[] losses = new int[maxPlayers];
+    private static String[][] history = new String[maxPlayers][maxPlayerHistory];
+    private static int[] historyCount = new int[maxPlayers];
+    private static int playerCount = 0;
+
+    //---Leaderboard / History---
+
+    //Load From File
+    public static void LoadData(){
+        try{
+            Scanner file = new Scanner(new File(saveFile));
+            while (file.hasNext() && playerCount < maxPlayers) {
+                names[playerCount] = file.next();
+                wins[playerCount] = file.nextInt();
+                draws[playerCount] = file.nextInt();
+                losses[playerCount] = file.nextInt();
+                int entries = file.nextInt();
+                for (int i = 0; i < entries; i++) {
+                    String entry = file.next();
+                    if (historyCount[playerCount] < maxPlayerHistory) {
+                        history[playerCount][historyCount[playerCount]] = entry;
+                        historyCount[playerCount]++;
+                    }
+                }
+                playerCount++;
+            }
+            file.close();
+        }
+        catch (FileNotFoundException e) {
+            System.out.println("No leaderboard.txt could be found");
+        }
+    }
+
+    //Save To File
+    public static void SaveData(){
+        try{
+            PrintWriter out = new PrintWriter(saveFile);
+            for (int i = 0; i < playerCount; i++) {
+                out.print(names[i] + " " + wins[i] + " " + draws[i] + " " + losses[i] + " " + historyCount[i]);
+                for (int j = 0; j < historyCount[i]; j++) {
+                    out.print(" " + history[i][j]);
+                }
+                out.println();
+            }
+            out.close();
+        }
+        catch (FileNotFoundException e) {
+            System.out.println("Could not save the leaderboard");
+        }
+    }
+
+    //Find Player (Will add if not found)
+    public static int FindPlayer(String name){
+        for (int i = 0; i < playerCount; i++) {
+            if (names[i].equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        names[playerCount] = name;
+        playerCount++;
+        return playerCount - 1;
+    }
+
+    //Record Player Result
+    public static void RecordResult(String name, String opponent, int ownScore, int oppScore) {
+        int player = FindPlayer(name);
+        String result;
+        if (ownScore < oppScore) {
+            wins[player]++;
+            result = "W";
+        }
+        else if (ownScore > oppScore) {
+            losses[player]++;
+            result = "L";
+        }
+        else {
+            draws[player]++;
+            result = "D";
+        }
+        if (historyCount[player] == maxPlayerHistory) {
+            for (int i = 0; i < maxPlayerHistory; i++) {
+                history[player][i-1] = history[player][i];
+            }
+            historyCount[player]--;
+        }
+        //History for player is updated with match history and incremented
+        history[player][historyCount[player]] = result + "-" + opponent + "-" + ownScore + "-" + oppScore;
+        historyCount[player]++;
+    }
+
+    //Record Match
+    public static void RecordMatch(String player1, String player2, int score1, int score2) {
+        RecordResult(player1, player2, score1, score2);
+        RecordResult(player2, player1, score2, score1);
+        SaveData();
+    }
+
     //---Match / Rounds---
 
     //Ask How Many To Draw
@@ -143,10 +251,49 @@ public class PayloadPursuit {
     //Match
     public static void Match(){
         System.out.println("You have selected to play a Match");
-        System.out.print("Please enter your name: ");
+        System.out.print("Player one please enter your name: ");
+        String player1 = input.next();
+        System.out.print("Player two please enter your name: ");
+        String player2 = input.next();
+        System.out.print(player1 + " " + player2);
+
+        int player1Total = 0;
+        int player2Total = 0;
+        int goal = initialTarget;
+        boolean player1First = random.nextBoolean();
 
         for (int i = 0; i < numberOfRounds; i++) {
-            MatchRound(initialTarget, )
+            System.out.println("\n--------- Round " + (i + 1) + " ---------");
+            int[] result;
+            if (player1First) {
+                result = MatchRound(goal, player1, player2);
+                player1Total += result[0];
+                player2Total += result[1];
+            }
+            else {
+                result = MatchRound(goal, player2, player1);
+                player2Total += result[0];
+                player1Total += result[1];
+            }
+
+            goal = result[2];
+            player1First = !player1First;
+            System.out.println("Current Score:");
+            System.out.println(player1 + ": " + player1Total);
+            System.out.println(player2 + ": " + player2Total);
+        }
+
+        System.out.println("\n--------- Match Over ---------");
+        System.out.println(player1 + " scored: " + player1Total);
+        System.out.println(player2 + " scored: " + player2Total);
+        if (player1Total < player2Total){
+            System.out.println(player1 + " Wins the match!");
+        }
+        else if (player1Total > player2Total){
+            System.out.println(player2 + " Wins the match!");
+        }
+        else {
+            System.out.println("The match is a draw!");
         }
     }
 
@@ -172,7 +319,7 @@ public class PayloadPursuit {
             System.out.print("Please input selection: ");
             choice = input.nextInt();
             if (choice == 1) {
-                //play match
+                Match();
                 break;
             }
             else if (choice == 2) {
@@ -209,7 +356,6 @@ public class PayloadPursuit {
     public static void main(String[] args){
         while (true) {
             MainMenu();
-            MenuOption();
         }
     }
 }
