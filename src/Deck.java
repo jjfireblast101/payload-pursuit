@@ -29,7 +29,7 @@ public class Deck {
     }
 
     //Card Deal
-    public Card dealCard() {
+    public Card dealCard() {;
         return cards[top++];
     }
 }

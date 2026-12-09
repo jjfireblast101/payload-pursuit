@@ -41,7 +41,7 @@ public class Card implements Comparable<Card>{
     //Methods
     @Override
     public String toString() {
-        return getRank() + " of " + getSuit();
+        return getSuit() + getRank() ;
     }
 
     @Override
