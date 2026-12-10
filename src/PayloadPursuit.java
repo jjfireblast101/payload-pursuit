@@ -128,6 +128,29 @@ public class PayloadPursuit {
         SaveData();
     }
 
+    //Show Leaderboard
+    public static void DisplayLeaderboard() {
+        LoadData(); // Loads file
+        int[] order = new int[playerCount];
+        for (int i = 0; i < playerCount; i++) {
+            order[i] = i;
+        }
+        for (int i = 0; i < playerCount; i++) {
+            for (int j = i + 1; j < playerCount; j++) {
+                if (wins[order[j]] > wins[order[i]]) {
+                    int temp = order[i];
+                    order[i] = order[j];
+                    order[j] = temp;
+                }
+            }
+        }
+        System.out.println("\n--------- Leaderboard ---------");
+        for (int i = 0; i < playerCount; i++) {
+            int player = order[i];
+            System.out.println((i + 1) + ". " + names[player] + " - W:" + wins[player] + " D:" + draws[player] + " L:" + losses[player]);
+        }
+    }
+
     //---Match / Rounds---
 
     //Ask How Many To Draw
@@ -136,10 +159,7 @@ public class PayloadPursuit {
         while (true) {
             System.out.print("Enter Number of Cards to Draw: ");
             drawNumber = input.nextInt();
-            if (drawNumber < 7) {
-                break;
-            }
-            else if (drawNumber > 1) {
+            if (drawNumber < 7 && drawNumber > 1) {
                 break;
             }
             else {
@@ -155,16 +175,16 @@ public class PayloadPursuit {
         for (int i = 0; i < numberOfCards; i++){
             hand[i] = deck.dealCard();
         }
-        System.out.println("Drew " + numberOfCards + " Cards");
         return hand;
     }
 
     //Display Hand
     public static void DisplayHand(Card[] hand){
         System.out.print("You Drew: ");
-        for (int i = 0; i < hand.length - 1; i++){
+        for (int i = 0; i <= hand.length - 1; i++){
             System.out.print(hand[i].toString() + " ");
         }
+        System.out.println();
     }
 
     //Score
@@ -209,10 +229,10 @@ public class PayloadPursuit {
     //Who wins the round
     public static String RoundWin(int first, int second, String firstPlayer, String secondPlayer){
         if (first < second) {
-            return (firstPlayer + "won this round by " + (second - first) + "points");
+            return (firstPlayer + "won this round by " + (second - first) + " points");
         }
         else {
-            return (secondPlayer + "won this round by " + (first - second) + "points");
+            return (secondPlayer + "won this round by " + (first - second) + " points");
         }
     }
 
@@ -238,11 +258,13 @@ public class PayloadPursuit {
         firstPlayerHand = DrawHand(DrawNumber());
         DisplayHand(firstPlayerHand);
         int firstTotal = HandTotal(firstPlayerHand, goal);
+        System.out.println("Your total is: " + firstTotal);
         int firstScore = Score(firstTotal,goal);
         System.out.println("It is now " + secondPlayer + "'s turn");
         secondPlayerHand = DrawHand(DrawNumber());
         DisplayHand(secondPlayerHand);
         int secondTotal = HandTotal(secondPlayerHand, goal);
+        System.out.println("Your total is: " + secondTotal);
         int secondScore = Score(secondTotal,goal);
         System.out.println(RoundWin(firstScore, secondScore, firstPlayer, secondPlayer));
         return new int[] {firstScore, secondScore, GoalChanges(firstTotal, secondTotal, goal)};
@@ -255,7 +277,6 @@ public class PayloadPursuit {
         String player1 = input.next();
         System.out.print("Player two please enter your name: ");
         String player2 = input.next();
-        System.out.print(player1 + " " + player2);
 
         int player1Total = 0;
         int player2Total = 0;
@@ -295,13 +316,14 @@ public class PayloadPursuit {
         else {
             System.out.println("The match is a draw!");
         }
+        RecordMatch(player1, player2, player1Total, player2Total);
     }
 
     //---Menus---
 
     //Main Menu
     public static void MainMenu(){
-        System.out.println("--------- Payload Pursuit ---------");
+        System.out.println("\n--------- Payload Pursuit ---------");
         System.out.println("1: Play Match");
         System.out.println("2: View Leaderboard");
         System.out.println("3: Search Player History");
@@ -317,38 +339,41 @@ public class PayloadPursuit {
         int choice = 0;
         while (true) {
             System.out.print("Please input selection: ");
-            choice = input.nextInt();
-            if (choice == 1) {
-                Match();
+            try {
+                choice = input.nextInt();
+            }
+            catch (Exception e) {
+                System.out.println("Please pick a number between 1 and 7");
+                input.next();
+                continue;
+            }
+            if (choice > 0 && choice < 8) {
                 break;
             }
-            else if (choice == 2) {
-                //leaderboard
-                break;
-            }
-            else if (choice == 3){
-                //history
-                break;
-            }
-            else if (choice == 4){
-                //Compare
-                break;
-            }
-            else if (choice == 5) {
-                //Players with x wins
-                break;
-            }
-            else if (choice == 6){
-                //Sim
-                break;
-            }
-            else if (choice == 7){
-                System.exit(0);
-                break;
-            }
-            else{
+            else {
                 System.out.println("Please pick a number between 1 and 7");
             }
+        }
+        if (choice == 1) {
+            Match();
+        }
+        else if (choice == 2) {
+            DisplayLeaderboard();
+        }
+        else if (choice == 3){
+            //history
+        }
+        else if (choice == 4){
+            //Compare
+        }
+        else if (choice == 5) {
+            //Players with x wins
+        }
+        else if (choice == 6){
+            //Sim
+        }
+        else {
+            System.exit(0);
         }
     }
 

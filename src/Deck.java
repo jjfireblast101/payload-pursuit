@@ -9,8 +9,8 @@ public class Deck {
     //Deck Builder
     public Deck() {
         int index = 0;
-        for (int suit =0; suit <4; suit++) {
-            for (int rank =0; rank <13; rank++) {
+        for (int suit = 0; suit < 4; suit++) {
+            for (int rank = 0; rank < 13; rank++) {
                 cards[index] = new Card(rank, suit);
                 index++;
             }
@@ -25,7 +25,7 @@ public class Deck {
             cards[i] = cards[j];
             cards[j] = temp;
         }
-        top =0;
+        top = 0;
     }
 
     //Card Deal
