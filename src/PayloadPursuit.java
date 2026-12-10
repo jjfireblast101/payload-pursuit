@@ -76,22 +76,32 @@ public class PayloadPursuit {
                 out.println();
             }
             out.close();
+            System.out.println("Leaderboard was saved");
         }
         catch (FileNotFoundException e) {
             System.out.println("Could not save the leaderboard");
         }
     }
 
-    //Find Player (Will add if not found)
-    public static int FindPlayer(String name){
+    //Search Player
+    public static int SearchPlayer(String name) {
         for (int i = 0; i < playerCount; i++) {
             if (names[i].equalsIgnoreCase(name)) {
                 return i;
             }
         }
-        names[playerCount] = name;
-        playerCount++;
-        return playerCount - 1;
+        return -1;
+    }
+
+    //Find Player (Will add if not found)
+    public static int FindPlayer(String name) {
+        int player = SearchPlayer(name);
+        if (player == -1) {
+            names[playerCount] = name;
+            playerCount++;
+            player = playerCount - 1;
+        }
+        return player;
     }
 
     //Record Player Result
@@ -125,12 +135,10 @@ public class PayloadPursuit {
     public static void RecordMatch(String player1, String player2, int score1, int score2) {
         RecordResult(player1, player2, score1, score2);
         RecordResult(player2, player1, score2, score1);
-        SaveData();
     }
 
-    //Show Leaderboard
-    public static void DisplayLeaderboard() {
-        LoadData(); // Loads file
+    //Order Players
+    public static int[] RankedOrder() {
         int[] order = new int[playerCount];
         for (int i = 0; i < playerCount; i++) {
             order[i] = i;
@@ -144,10 +152,52 @@ public class PayloadPursuit {
                 }
             }
         }
+        return order;
+    }
+
+    //Show Leaderboard
+    public static void DisplayLeaderboard() {
+        int[] order = RankedOrder();
         System.out.println("\n--------- Leaderboard ---------");
         for (int i = 0; i < playerCount; i++) {
             int player = order[i];
-            System.out.println((i + 1) + ". " + names[player] + " - W:" + wins[player] + " D:" + draws[player] + " L:" + losses[player]);
+            System.out.println((i + 1) + ". " + names[player] + " - Total Matches:" + TotalMatches(player) + " Wins:" + wins[player] + " Draws:" + draws[player] + " Losses:" + losses[player]);
+        }
+    }
+
+    //Show Player Match History
+    public static void DisplayHistory(String name) {
+        int player = SearchPlayer(name);
+        if (player == -1) {
+            System.out.println("No player found with the name " + name);
+            return;
+        }
+        System.out.println("\n--------- " + name + "'s Match History ---------");
+        System.out.println("Record- Wins:" + wins[player] + " Draws:" + draws[player] + " Losses:" + losses[player]);
+        if (historyCount[player] == 0) {
+            System.out.println("No matches played yet");
+            return;
+        }
+        int matchNumber = 1;
+        for (int i = historyCount[player] - 1; i >= 0; i--) {
+            String[] parts = history[player][i].split("-");
+            if (parts.length !=4) {
+                System.out.println(matchNumber + " " + history[player][i]);
+            }
+            else {
+                String result;
+                if (parts[0].equals("W")) {
+                    result = "Won against ";
+                }
+                else if (parts[0].equals("D")) {
+                    result = "Drew with ";
+                }
+                else {
+                    result = "Lost against ";
+                }
+                System.out.println(matchNumber + ". " + result + parts[1] + " (" + names[player] + ": " + parts[2] + " VS " + parts[1] + ": " + parts[3] + ")");
+            }
+            matchNumber++;
         }
     }
 
@@ -319,6 +369,86 @@ public class PayloadPursuit {
         RecordMatch(player1, player2, player1Total, player2Total);
     }
 
+    //---Bots---
+    //Generate Bot Name (1 - 10)
+    public static String BotName(String nameToAvoid) {
+        String name = nameToAvoid;
+        while (name.equalsIgnoreCase(nameToAvoid)) {
+            name = String.format("BotPlayer%02d", 1 + random.nextInt(10));
+        }
+        return name;
+    }
+
+    //Bot Draw
+    public static int BotDrawNumber(int oppDraw) {
+        if (oppDraw == 0) {
+            return 2 + random.nextInt(5);
+        }
+        else {
+            return oppDraw + simOffset;
+        }
+    }
+    
+    //---Player Comparison---//
+    //Win Percentage
+    public static double WinPercent(int winCount, int matchCount) {
+        if (matchCount == 0) {
+            return 0.0;
+        }
+        else {
+            return winCount * 100.0 / matchCount;
+        }
+    }
+
+    //Get Player Total Matches
+    public static int TotalMatches(int player) {
+        return wins[player] + draws[player] + losses[player];
+    }
+
+    //Compare Two Players
+    public static void ComparePlayers(String name1, String name2) {
+        int player1 = SearchPlayer(name1);
+        int player2 = SearchPlayer(name2);
+        if (player1 == -1) {
+            System.out.println("No player found with the name " + name1);
+            return;
+        }
+        if (player2 == -1) {
+            System.out.println("No player found with the name " + name1);
+            return;
+        }
+        if (player1 == player2) {
+            System.out.println("Please choose two different players");
+            return;
+        }
+        int totalMatches1 = TotalMatches(player1);
+        int totalMatches2 = TotalMatches(player2);
+        double percent1 = WinPercent(wins[player1], totalMatches1);
+        double percent2 = WinPercent(wins[player2], totalMatches2);
+        System.out.println("\n--------- Comparison ---------");
+        System.out.printf("%-16s %-12s %-12s%n", "Players", name1, name2);
+        System.out.printf("%-16s %-12s %-12s%n", "Matches played", totalMatches1, totalMatches2);
+        System.out.printf("%-16s %-12d %-12d%n", "Total Wins", wins[player1], wins[player2]);
+        System.out.printf("%-16s %-12d %-12d%n", "Total Draws", draws[player1], draws[player2]);
+        System.out.printf("%-16s %-12d %-12d%n", "Total Losses", losses[player1], losses[player2]);
+        System.out.printf("%-16s %-12s %-12s%n", "Win Percentage", String.format("%.1f%%", percent1), String.format("%.1f%%", percent2));
+    }
+
+    //---More Than X Amount of Wins
+    //Players With Atleast X Wins
+    public static void DisplayPlayersWithXWins(int minWins) {
+        int[] order = RankedOrder();
+        int shown = 0;
+        System.out.println("\n--------- Players With " + minWins + " Or More Wins ---------");
+        for (int i = 0; i < playerCount; i++) {
+            int player = order[i];
+            if (wins[player] >= minWins) {
+                shown++;
+                System.out.println((shown) + ". " + names[player] + " - Total Matches:" + TotalMatches(player) + " Wins:" + wins[player] + " Draws:" + draws[player] + " Losses:" + losses[player]);
+            }
+        }
+    }
+
     //---Menus---
 
     //Main Menu
@@ -332,6 +462,41 @@ public class PayloadPursuit {
         System.out.println("6: Run Simulation");
         System.out.println("7: Close Game");
         MenuOption();
+    }
+
+    //History Menu
+    public static void HistoryMenu() {
+        System.out.print("\nEnter player name: ");
+        String name = input.next();
+        DisplayHistory(name);
+    }
+
+    //Compare Menu
+    public static void CompareMenu() {
+        System.out.print("\nEnter first player name: ");
+        String first = input.next();
+        System.out.print("\nEnter second player name: ");
+        String second = input.next();
+        ComparePlayers(first, second);
+    }
+
+    //X Amount Of Wins Menu
+    public static void XAmountWinsMenu() {
+        int minWins = 0;
+        while (true) {
+            System.out.print("\nEnter player name: ");
+            try {
+                minWins = input.nextInt();
+            } catch (Exception e) {
+                System.out.println("Please pick a number bigger than 0");
+                input.next();
+                continue;
+            }
+            if (minWins > 0) {
+                break;
+            }
+        }
+        DisplayPlayersWithXWins(minWins);
     }
 
     //Select Menu Option
@@ -361,24 +526,26 @@ public class PayloadPursuit {
             DisplayLeaderboard();
         }
         else if (choice == 3){
-            //history
+            HistoryMenu();
         }
         else if (choice == 4){
-            //Compare
+            CompareMenu();
         }
         else if (choice == 5) {
-            //Players with x wins
+            XAmountWinsMenu();
         }
         else if (choice == 6){
             //Sim
         }
         else {
+            SaveData();
             System.exit(0);
         }
     }
 
     //Main Function
     public static void main(String[] args){
+        LoadData();
         while (true) {
             MainMenu();
         }
