@@ -517,7 +517,7 @@ public class PayloadPursuit {
         System.out.println("\n--------- Player VS Player ---------");
         System.out.print("Player one please enter your name: ");
         String player1 = input.next();
-        System.out.print("\nPlayer one please enter your name: ");
+        System.out.print("\nPlayer two please enter your name: ");
         String player2 = input.next();
         System.out.println("\n--------- Match Between " + player1 + " & " + player2 + "---------");
         Match(player1, player2, false, false);
