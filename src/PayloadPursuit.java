@@ -497,7 +497,7 @@ public class PayloadPursuit {
     public static void XAmountWinsMenu() {
         int minWins = 0;
         while (true) {
-            System.out.print("\nEnter player name: ");
+            System.out.print("\nEnter number of wins: ");
             try {
                 minWins = input.nextInt();
             } catch (Exception e) {

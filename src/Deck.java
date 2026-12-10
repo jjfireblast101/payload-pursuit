@@ -1,5 +1,3 @@
-
-//Deck class
 public class Deck {
 
     //Variables
