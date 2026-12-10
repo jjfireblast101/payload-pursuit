@@ -298,36 +298,47 @@ public class PayloadPursuit {
     }
 
     //Round
-    public static int[] MatchRound(int goal, String firstPlayer, String secondPlayer){
+    public static int[] MatchRound(int goal, String firstPlayer, String secondPlayer, boolean firstBot, boolean secondBot) {
         Card[] firstPlayerHand;
         Card[] secondPlayerHand;
         deck.shuffle();
         System.out.println("Shuffled Deck");
         System.out.println("Current Goal: " + goal);
+
         System.out.println(firstPlayer + " goes first");
-        firstPlayerHand = DrawHand(DrawNumber());
+        int firstDraw;
+        if (firstBot) {
+            firstDraw = BotDrawNumber(0);
+        }
+        else {
+            firstDraw = DrawNumber();
+        }
+        firstPlayerHand = DrawHand(firstDraw);
         DisplayHand(firstPlayerHand);
         int firstTotal = HandTotal(firstPlayerHand, goal);
         System.out.println("Your total is: " + firstTotal);
         int firstScore = Score(firstTotal,goal);
+
         System.out.println("It is now " + secondPlayer + "'s turn");
-        secondPlayerHand = DrawHand(DrawNumber());
+        int secondDraw;
+        if (secondBot) {
+            secondDraw = BotDrawNumber(firstDraw);
+        }
+        else {
+            secondDraw = DrawNumber();
+        }
+        secondPlayerHand = DrawHand(secondDraw);
         DisplayHand(secondPlayerHand);
         int secondTotal = HandTotal(secondPlayerHand, goal);
         System.out.println("Your total is: " + secondTotal);
         int secondScore = Score(secondTotal,goal);
+
         System.out.println(RoundWin(firstScore, secondScore, firstPlayer, secondPlayer));
         return new int[] {firstScore, secondScore, GoalChanges(firstTotal, secondTotal, goal)};
     }
 
     //Match
-    public static void Match(){
-        System.out.println("You have selected to play a Match");
-        System.out.print("Player one please enter your name: ");
-        String player1 = input.next();
-        System.out.print("Player two please enter your name: ");
-        String player2 = input.next();
-
+    public static void Match(String player1, String player2, boolean player1Bot, boolean player2Bot) {
         int player1Total = 0;
         int player2Total = 0;
         int goal = initialTarget;
@@ -337,12 +348,12 @@ public class PayloadPursuit {
             System.out.println("\n--------- Round " + (i + 1) + " ---------");
             int[] result;
             if (player1First) {
-                result = MatchRound(goal, player1, player2);
+                result = MatchRound(goal, player1, player2, player1Bot, player2Bot);
                 player1Total += result[0];
                 player2Total += result[1];
             }
             else {
-                result = MatchRound(goal, player2, player1);
+                result = MatchRound(goal, player2, player1, player2Bot, player1Bot);
                 player2Total += result[0];
                 player1Total += result[1];
             }
@@ -366,7 +377,9 @@ public class PayloadPursuit {
         else {
             System.out.println("The match is a draw!");
         }
-        RecordMatch(player1, player2, player1Total, player2Total);
+        if (!player1Bot && !player2Bot) {
+            RecordMatch(player1, player2, player1Total, player2Total);
+        }
     }
 
     //---Bots---
@@ -388,7 +401,7 @@ public class PayloadPursuit {
             return oppDraw + simOffset;
         }
     }
-    
+
     //---Player Comparison---//
     //Win Percentage
     public static double WinPercent(int winCount, int matchCount) {
@@ -499,6 +512,84 @@ public class PayloadPursuit {
         DisplayPlayersWithXWins(minWins);
     }
 
+    //Normal Player Match
+    public static void PlayerMatch() {
+        System.out.println("\n--------- Player VS Player ---------");
+        System.out.print("Player one please enter your name: ");
+        String player1 = input.next();
+        System.out.print("\nPlayer one please enter your name: ");
+        String player2 = input.next();
+        System.out.println("\n--------- Match Between " + player1 + " & " + player2 + "---------");
+        Match(player1, player2, false, false);
+    }
+
+    //Player VS Bot Match
+    public static void PlayerVsBot() {
+        System.out.println("\n--------- Player Vs Bot ---------");
+        System.out.print("Please enter your name: ");
+        String player = input.next();
+        String bot = BotName(player);
+        System.out.println("\n--------- Match Between " + player + " & " + bot + "---------");
+        Match(player, bot, false, true);
+    }
+
+    //Simulated Bot Vs Bot
+    public static void Simulation() {
+        System.out.println("\n--------- Simulation ---------");
+        int matches;
+        while (true) {
+            System.out.print("Enter amount of games you want simulated: ");
+            try {
+                matches = input.nextInt();
+            } catch (Exception e) {
+                System.out.println("Please pick a whole number");
+                input.next();
+                continue;
+            }
+            if (matches > 0) {
+                break;
+            }
+        }
+        for (int i = 0; i < matches; i++) {
+            String bot1 = BotName("");
+            String bot2 = BotName(bot1);
+            System.out.println("\n--------- Simulated Match " + (i + 1) + " Between " + bot1 + " & " + bot2 + "---------");
+            Match(bot1, bot2, true, true);
+        }
+    }
+
+    //Match Selection
+    public static void SelectMatch() {
+        System.out.println("\n--------- Match Selection ---------");
+        System.out.println("1. Player VS Player");
+        System.out.println("2. Player VS Bot");
+        System.out.println("3. Back");
+        int choice = 0;
+        while (true) {
+            System.out.print("Please input selection: ");
+            try {
+                choice = input.nextInt();
+            }
+            catch (Exception e) {
+                System.out.println("Please pick a number from 1 - 3");
+                input.next();
+                continue;
+            }
+            if (choice > 0 && choice < 4) {
+                break;
+            }
+            else {
+                System.out.println("Please pick a number from 1 - 3");
+            }
+        }
+        if (choice == 1) {
+            PlayerMatch();
+        }
+        if (choice == 2) {
+            PlayerVsBot();
+        }
+    }
+
     //Select Menu Option
     public static void MenuOption(){
         int choice = 0;
@@ -520,7 +611,7 @@ public class PayloadPursuit {
             }
         }
         if (choice == 1) {
-            Match();
+            SelectMatch();
         }
         else if (choice == 2) {
             DisplayLeaderboard();
@@ -535,7 +626,7 @@ public class PayloadPursuit {
             XAmountWinsMenu();
         }
         else if (choice == 6){
-            //Sim
+            Simulation();
         }
         else {
             SaveData();
