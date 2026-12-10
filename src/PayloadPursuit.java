@@ -279,10 +279,10 @@ public class PayloadPursuit {
     //Who wins the round
     public static String RoundWin(int first, int second, String firstPlayer, String secondPlayer){
         if (first < second) {
-            return (firstPlayer + "won this round by " + (second - first) + " points");
+            return (firstPlayer + " won this round by " + (second - first) + " points");
         }
         else {
-            return (secondPlayer + "won this round by " + (first - second) + " points");
+            return (secondPlayer + " won this round by " + (first - second) + " points");
         }
     }
 
